@@ -1,0 +1,266 @@
+Cloud:- The cloud refers to a network of remote servers owned and managed by third party providers, accessible over the internet. It provides on-demand access to computing resources and services like storage, virtual machines, software applications and networking etc.
+
+Types of Cloud Computing Services:-
+1.	Infrastructure as a Service (IaaS) → Users manage their own operating systems, software and data while provider manages the infrastructure.
+2.	Platform as a Service (PaaS) → Users manage their applications while the provider manages underlying infrastructure and platform tools.
+3.	Software as a Service (SaaS) → Users access software applications hosted and managed by provider.
+
+Types of Cloud:- → Public cloud → These are owned and operated by third-party cloud service providers, which deliver computing resources like virtual machines, storage, networking over the internet.
+Microsoft Azure is an example of a Public cloud. With the Public cloud all hardware, software and other supporting infrastructure is owned and managed by cloud providers.
+ii) Private cloud → It refers to cloud computing resources used exclusively by a single business or organization.
+•	A Private cloud can be physically located on company’s own on-site Datacenter.
+•	Some companies also pay third-party service providers to host their private cloud.
+•	A private cloud is one in which services and infrastructure are maintained on a private network.
+iii) Hybrid Cloud → It combines public and private clouds bound together by technology that allows data and applications to be shared between them.
+•	By allowing data and applications to move between public and private clouds, a hybrid cloud gives your business greater flexibility and more deployment options.
+
+Azure:- Azure is a cloud-computing platform offered by Microsoft that provides a wide range of services for building, deployment and managing applications and infrastructure.
+These services include compute, storage, networking, analytics, AI, ML and more.
+Azure allows you to access and manage these resources through a web-based portal or through various tools and APIs.
+
+Tenant Id:- In Azure it is a globally unique identifier that is assigned to an organization that represents a specific organization within Microsoft Entra ID. We can find it in Azure Portal under Microsoft Entra ID section.
+
+Resource Group:- It is a container that logically groups related resources allowing for co-ordinated management and deployment of those resources.
+
+Hostpool:- It is a collection of virtual desktop.
+
+What is VNET (Virtual Network)? It creates a logically isolated section in Microsoft Azure and securely connects it outward.
+
+AVD:- Azure Virtual Desktop (AVD) is a desktop and app virtualization service that runs on Azure.
+
+Prerequisites for creating AVD:-
+1.	An Azure account with an active subscription.
+2.	A supported Identity Provider. ex:- (Entra ID, Active Directory).
+3.	A supported O.S. for session-host virtual machines.
+4.	Network Connectivity (VNET).
+5.	Appropriate license.
+6.	Windows App.
+
+AVD Components:
+1.	RD Broker → Orchestrates incoming connections.
+2.	RD Diagnostics → Helps to diagnose the issue.
+3.	RD Gateway → A websocket service for RDP connectivity.
+4.	RD Web → The user-facing website and endpoint and returns the connection information to the user's device.
+5.	Geographical Database → contains the connection files (.rdp) and icons for every resource that a user has been provisioned.
+
+CONNECTION FLOW: (AVD + Azure AD)
+
+
+1.	Session host maintains permanent outbound connection to RD Broker.
+2.	User requests feed using Windows app or web browser. 
+(a)	User authenticates with AAD and gets AAD Token.
+(b) User presents token to RD Web. 
+(c) RD Web queries RD Broker (with AAD token) for resources. 
+(i) RD Broker checks with the Resource Directory for Geographical Database. 
+(ii) The Geographical Database contains the connection files (.rdp) and icons for every resource that the user has been provisioned. 
+(iii) RD Broker Service returns the RDP files and application icons to the web service. 
+(iv) RD Web Service returns this information to the user’s device.
+3.	 User initiates connection using the RDP file.
+(a) The remote session begins with a connection to Azure Front Door, which provides the global entry point to AVD.
+ (b) Azure Front Door (AFD) directs the connection to the Gateway Service with the lowest latency.
+ (c) Gateway Service queries the Broker Service for session host (with token).
+4) The broker orchestrates the connection between user’s device and the session host. 
+(a) The broker service returns the session host to the same Gateway service.
+5) Depending on the configuration and available network protocols, session connection is made using below types:-
+(a) Reverse Connect Transport:- After both client and session host connected to the gateway service, it starts relaying the RDP traffic using Transmission Control Protocol (TCP) between the client and session host.
+(b) RDP Shortpath:- A Direct User UDP-based transport is created between the user’s device and the session host, bypassing the gateway service.
+NOTE:- Reverse Connect Transport is the default connection type.
+
+AVD COMPONENTS:
+1. Microsoft-Managed Components: (i) RD Web Service (ii) RD Broker (iii) RD Gateway (iv) RD Resource Directory (v) RD Geographical Database (vi) RD Azure Diagnostics
+2. Customer-Managed Components: (i) Session Host → It is an endpoint where user connects. (ii) User Identities (AD) (iii) Tenant (iv) File Share or File Server
+
+Deployment steps (Microsoft Entra Joined):
+1.	Create a resource group.
+2.	Under the resource group create a virtual network (Vnet). Right after creating a vnet we need to create a NAT gateway and associate it with the subnet.
+3.	Create a hostpool.
+4.	Create a workspace.
+5.	Create virtual machine.
+6.	Create Users.
+7.	 Assign Users to the application assignment. 
+8.	 Assign roles to users. (i) Desktop Virtualization user login (ii) Virtual Machine user login These are RBAC roles.
+
+NOTE: A change was introduced on March 31st, 2026 which by default sets the VNet to private network.
+NOTE: One NAT Gateway can be associated with multiple subnets but a subnet cannot have multiple NAT Gateway. 
+
+NOTE: In Entra Joined Scenario below RDP Property needs to be added to RDP properties of the hostpool. 
+Path: Hostpool >settings >RDP properties >Advanced properties >targetisaadjoined:i:1
+
+Important points of deployment: 
+AVD Listener: SxS stack Listener must be up and running all the time to establish connection. 
+
+PowerShell command used to check is Qwinsta.
+
+Two types of deployment (domain-joined):
+1.	Microsoft Entra
+2.	Hybrid Active Directory
+
+Each hostpool consists of one or more session hosts. 
+
+There are 2 types of hostpools:
+1.	Pooled
+2.	Personal
+
+HOSTPOOL:- An AVD host pool is a group (collection) of AVD VMs (session hosts) to serve users.
+A host pool can be one of two types:-
+1.	Personal → where each session host is assigned to provide an individual user. Personal host pool provide dedicated desktops to end-users that optimize environments for performance and data separation.
+2.	Pooled → where user sessions can be load balanced to any session host in the host pool. There can be multiple different users on a single session host at the same time.
+
+APPLICATION GROUP:- An application group is a logical grouping of applications that are available on session hosts in a host pool.
+Two types of application group:- i) Desktop Application Group (DAG) → Users access the full Windows desktop from a session host. Available with pooled or personal host pools.
+ii) RemoteAPP Application Group (RAG) → Users access individual applications you select and publish to the application group. Available with pooled host pools only.
+
+
+Workspace: A workspace is a logical grouping of application groups. Each application group must be associated with a workspace for users to see the desktop & applications published to them. An application group can only be assigned to a single workspace.
+
+AVD Agents: AVD agent acts as the intermediate communicator between the service and the virtual machines, enabling connectivity.
+There are 4 AVD agents:
+1.	RD Agent Boot Loader → The agent bootloader is the executable that loads the agent.
+2.	Remote Desktop Services SxS Network Stack → It is responsible for maintaining connection with the RD Broker service and Gateway also listens for incoming connection requests.
+3.	RDS Infrastructure Agent → It is responsible for checking communication b/w AVD service & VM.
+4.	RDS Infrastructure Geneva Agent → It’s a monitoring agent which monitors the health of the other agents.
+
+NOTE: AVD uses TLS version 1.2 for connection.
+
+NOTE: The AVD agents could be downloaded from Microsoft Public Article.
+
+Stack Heartbeat → Sends heartbeat every one second.
+
+Agent Heartbeat → Sends heartbeat every 30 seconds.
+
+•	If the RD Broker misses the heartbeat it recognizes that the session is unhealthy and stops sending data to the client.
+
+•	Missing 8 heartbeats will trigger the warning state (session is unhealthy).
+
+RDS CALs are required for RDS licensing on AVD with Server OS.
+Microsoft License (E3, E5) is sufficient for AVD running client OS.
+
+Start VM on Connect:- It lets you reduce costs by enabling users to turn on their session host (VM) only when they need them.
+
+Setup/start VM on connect
+1.	Start VM on connect addresses can be set up for both personal and pooled sessions. A role is needed for this (Desktop Virtualization Power On Configuration). This role is assigned on the subscription. This would be setup from Azure Portal and PowerShell/CLI.
+
+
+To add an existing standalone VM to an existing host pool:
+1.	Connect to the VM.
+2.	Navigate to Control Panel.
+3.	Check for AVD agent and uninstall them:
+o	RDP Agent Bootloader
+o	RDS Services
+o	SXS Network Stack
+o	RDS Infrastructure Agent
+o	RDS Infrastructure Geneva Agent
+4.	Download the AVD agent from the Microsoft public certificate.
+5.	Install the AVD agent bootloader followed by RD agent.
+6.	When installing the RD agent a registration key will be needed to register it to the host pool.
+
+NOTE:- The registration key can be found or generated from the hostpool. After successful installation of the agents the VM should be added to the hostpool.
+
+Q:- What parameters are checked for health of VMs in AVD?
+1.	Domain joined check.
+2.	Domain trust check.
+3.	SxS stack listener check.
+4.	Monitoring Agent check. (Geneva)
+5.	Meta data check.
+6.	App attach health check.
+7.	URL accessible check.
+8.	FSlogix health check.
+
+REVERSE CONNECT:- AVD uses reverse connect transport using outbound connectivity to the AVD Infrastructure (Broker Service, Gateway) over the https (443) connection.
+Forward connect:- Requires an inbound 3389 port to be opened on the RD Tenant. Session host receives an incoming request over the RDP Port (3389).
+
+
+Difference between AVD and RDS:-
+Object Comparison of RDS and AVD
+Object Comparison:-
+RDS | AVD
+1.	Session-based or Virtualization-based deployment | 1) Tenant-based
+2.	Collection | 2) Hostpool
+3.	Published desktop | 3) Desktop App Group (DAG)
+4.	Published remote apps | 4) Remote APP Application group
+5.	Windows Server OS is used with session host role | 5) Can use Client operating system (single-session/multi-session) and Server OS
+In AVD:-
+1.	Image Composition.
+2.	SAC Release only. (Semi-Annual Channel)
+3.	Windows Desktop Search Optimized for multi-session mode.
+4.	Windows Defender optimized for multi-session mode.
+5.	No server manager.
+6.	No support for single box deployment.
+7.	Inbound RDP Ports are not required.
+
+PATH: (RDP Shortcut) Hostpool <settings <Networking <RDP shortpath
+
+Load Balancing Types:-
+1.	Breadth-first → Breadth-first aims to evenly distribute new user sessions on a session host in a hostpool. You don’t have to specify a maximum session limit for the number of sessions.
+2.	Depth-first → Depth-first keeps starting new user sessions on one session host (with maximum session) until the maximum session limit is reached.
+
+<AVD>:-
+Definition → Azure Virtual Desktop is a desktop and application virtualization service which runs on Azure.
+AVD Function:-
+•	Full Windows Experience:- AVD delivers a full Windows experience with Windows 11 or Windows Server.
+•	Single and Multi-Session Compatibility:- You can assign a machine to a single user by using single session or use multi-session for scalability.
+•	RemoteAPP:- Offer full desktop or use RemoteAPP to deliver individual apps.
+•	Scalability:- Scalable and flexible environment could be created.
+
+What is Azure Subscription? A Subscription is an agreement with Microsoft to use one or more Microsoft cloud platform or services, for which charges accrue based on either per-user license fee or on cloud-based resource consumption.
+•	Microsoft’s Software as a Service (SaaS)-based cloud offerings (Microsoft 365 and Dynamics 365) charge per-user license fee.
+•	Microsoft’s Platform as a Service (PaaS) and Infrastructure as a Service (IaaS) cloud offerings (Azure) charge based on cloud resource consumption.
+
+Tenant: A Tenant represents an organization in Azure AD. It is a dedicated Azure AD service instance that an organization receives and owns when it signs up Microsoft cloud services such as Microsoft Azure, Microsoft Intune, MS 365 etc.
+Each AD Tenant is different than the other Tenant.
+
+Q1: What are the requirements for Tenant Setup?
+1.	An Azure Subscription (On an active account)
+2.	Azure Active Directory Tenant ID
+3.	Global Administrator account within the Azure AD Tenant
+
+Note:
+•	Stack Listener Heartbeat → 1 sec.
+•	Agent Heartbeat → 30 sec.
+•	Default Heartbeat → 1000 ms (1s.)
+
+Important Questions:
+1.	What is AVD and its functions?
+2.	What are the pre-requisites of AVD?
+3.	What are the requirements for tenant setup?
+4.	What is Tenant?
+5.	What is Host Pool?
+6.	What is Workspace?
+7.	What are AVD Agents?
+8.	How many types of AVD Host Pools?
+9.	What are the two types of AVD Deployment? → Entra Joined and Hybrid.
+10.	What are the necessary RBAC roles for AVD?
+11.	17) Which RDP property needs to be added in &nbsp;&nbsp;&nbsp;&nbsp;Entra Joined Scenario? Where can it be added from?
+12.	12) What is the duration of Stack heartbeat? &nbsp;&nbsp;&nbsp;&nbsp;Every 1 second
+13.	13) Duration of Agent heartbeat? &nbsp;&nbsp;&nbsp;&nbsp;Every 30 second
+14.	14) What is the default heartbeat? &nbsp;&nbsp;&nbsp;&nbsp;1000 millisecond
+15.	15) What is the duration of the heartbeat missed when it is considered as unhealthy connection? &nbsp;&nbsp;&nbsp;&nbsp;8 heartbeats
+16.	16) What is Load balancing in AVD? How many types of it?
+17.	17) What is the difference between AVD and RDS?
+18.	18) Explain the connection flow of Entra Joined AVD?
+19.	19) What is Reverse Connect and Forward Connect?
+20.	20) What are the deployment steps of Entra ID?
+21.	21) How to add a standalone VM to a hostpool?
+
+Hostpool:- Hostpool is a collection of one or more identical virtual machines (called session host) that delivers desktop and applications to users.
+
+Q:- What is Bastion? → Azure Bastion lets you connect to your virtual machines by a secure and seamless RDP and SSH without the need to expose them through Public IP address.
+
+Hybrid AVD joined Deployment Steps:- Step 1:- Create a resource group. Step 2:- Under the resource group create a virtual network (Vnet). Step 3:- Create a NAT Gateway with a Public IP and associate it with the Vnet. Step 4:- Create a standalone virtual machine using Windows server OS. Step 5:- Start the standalone VM and connect to it. Step 6:- Add the ADDS role and promote it to DC. Step 7:- Install Microsoft Entra Connect.
+1.	Installation Configuration (a) I agree. 
+(b) Select Express Settings → Use express settings 
+c)Connect to Azure AD (Entra ID) i) Username (Global administrator credentials)
+d)Connect to AD DS using AD user account who is a member of Domain Admin and Enterprise Admin.
+Step 8:- Create a hostpool. Step 9:- Create a workspace. Step 10:- Create virtual machines using AD Entra credentials. Step 11:- Create session AD once they are synced assign RBAC role. Step 12:- Assign users to application groups assignment.
+
+
+
+
+
+
+
+
+
+
+
+
